@@ -108,9 +108,3 @@ Draft.makeCircle(radius=25)
 # 阵列
 Draft.makeArray(obj, FreeCAD.Vector(50, 0, 0), 360, 6)
 ```
-
-## CAM/CNC（Path Workbench）
-
-使用 `mcp_freecad_cam_operations` 工具或 Path WB Python API。
-
-需要 FreeCAD 1.2-dev 以获取完整 CAM 支持。

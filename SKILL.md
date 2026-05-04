@@ -1,10 +1,10 @@
 ---
 name: freecad-automation
-description: "FreeCAD CAD 自动化技能，可通过 MCP Bridge 或 FreeCAD 宏编辑器中的 Python 脚本控制 FreeCAD，用于参数化零件建模、装配体、工程图(TechDraw)、CAM/CNC、网格导出；当用户提到 FreeCAD、3D 建模、CAD、零件、装配、工程图、导出 STEP/STL、BOM 或 CNC 等需求时使用。"
+description: "FreeCAD CAD 自动化技能，可通过 MCP Bridge 或 FreeCAD 宏编辑器中的 Python 脚本控制 FreeCAD，用于参数化零件建模、装配体、工程图(TechDraw)、网格导出；当用户提到 FreeCAD、3D 建模、CAD、零件、装配、工程图、导出 STEP/STL、BOM 等需求时使用。"
 version: 1.0.0
 metadata:
   hermes:
-    tags: [cad, freecad, mcp, 3d-modeling, engineering, cam]
+    tags: [cad, freecad, mcp, 3d-modeling, engineering]
     related_skills: [freecad-mcp]
 ---
 
@@ -39,7 +39,6 @@ metadata:
 | 装配体 | `mcp_freecad_execute_python` | `references/assembly.md` |
 | 工程图 (TechDraw) | `mcp_freecad_execute_python` | `references/drawing.md` |
 | 文件导出 (STEP/STL...) | `mcp_freecad_mesh_operations` | `references/export.md` |
-| CAM / CNC | `mcp_freecad_cam_operations` | - |
 | 测量 / 干涉检查 | `mcp_freecad_measurement_operations` / `mcp_freecad_spatial_query` | - |
 | 自由 Python 操作 | `mcp_freecad_execute_python` | - |
 

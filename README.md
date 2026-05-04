@@ -4,7 +4,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![FreeCAD 1.1+](https://img.shields.io/badge/FreeCAD-1.1+-orange.svg)](https://www.freecad.org/)
 
-FreeCAD 自动化技能工具集，提供可在 FreeCAD 宏编辑器中直接运行的 Python 脚本，以及 Hermes Agent 的 MCP 工具集成。支持零件建模、装配体、工程图 (TechDraw)、CAM/CNC、网格导出。
+FreeCAD 自动化技能工具集，提供可在 FreeCAD 宏编辑器中直接运行的 Python 脚本，以及 Hermes Agent 的 MCP 工具集成。支持零件建模、装配体、工程图 (TechDraw)、网格导出。
 
 ## 特性
 
@@ -13,7 +13,6 @@ FreeCAD 自动化技能工具集，提供可在 FreeCAD 宏编辑器中直接运
 - **工程图** — TechDraw 视图、剖视图、尺寸标注、BOM 表、PDF/SVG 导出
 - **文件导出** — STEP、STL、IGES、OBJ、BREP
 - **参数化建模** — Spreadsheet 参数驱动（推荐方式）
-- **CAM/CNC** — Path Workbench 刀路生成（需 FreeCAD 1.2-dev）
 - **FEM 仿真** — CalculiX 求解器集成
 
 ## 环境要求

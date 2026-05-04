@@ -72,4 +72,3 @@ for fcstd_file in input_dir.glob("*.FCStd"):
 
 - `mcp_freecad_mesh_operations operation="export_mesh"` → STL/OBJ
 - `mcp_freecad_mesh_operations operation="export_file"` → STEP/IGES/BREP
-- `mcp_freecad_cam_operations operation="post_process"` → G-code
