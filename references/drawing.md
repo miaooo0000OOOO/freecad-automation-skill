@@ -1,138 +1,136 @@
-# 工程图 API 参考
+# 工程图 API 参考 (TechDraw)
 
-## 创建视图
-
-### 标准三视图
+## 创建页面
 
 ```python
-drawing.Create3rdAngleViews2(partPath)  # 第三角投影法
-drawing.CreateFirstAngleViews2(partPath) # 第一角投影法
+page = doc.addObject("TechDraw::DrawPage", "Page")
+
+# 图框模板
+template_path = (FreeCAD.getResourceDir()
+                 + "Mod/TechDraw/Templates/Default_Template_A4_Landscape.svg")
+template = doc.addObject("TechDraw::DrawSVGTemplate", "Template")
+template.Template = template_path
+page.Template = template
 ```
 
-### 自定义视图
+常用模板路径 (`FreeCAD.getResourceDir() + "Mod/TechDraw/Templates/"`):
+
+| 文件 | 尺寸 |
+|------|------|
+| `A4_LandscapeTD.svg` | A4 横向 |
+| `A4_PortraitTD.svg` | A4 纵向 |
+| `A3_LandscapeTD.svg` | A3 横向 |
+| `A2_LandscapeTD.svg` | A2 横向 |
+
+## 添加视图
+
+### 投影视图
 
 ```python
-view = drawing.CreateDrawViewFromModelView3(
-    ModelName,     # str: 零件/装配体路径
-    ViewName,      # str: 视图方向（见下表）
-    X, Y, Z        # float: 放置位置（米）
-)
+view = doc.addObject("TechDraw::DrawViewPart", "FrontView")
+view.Source = [body_object]    # PartDesign Body 或 Part 对象
+view.Direction = FreeCAD.Vector(0, -1, 0)  # 前视图
+view.X = 100
+view.Y = 100
+view.Scale = 1.0
+page.addView(view)
 ```
 
-视图方向名称：
-| 名称 | 说明 |
-|---|---|
-| `*Front` | 前视图 |
-| `*Back` | 后视图 |
-| `*Top` | 俯视图 |
-| `*Bottom` | 仰视图 |
-| `*Left` | 左视图 |
-| `*Right` | 右视图 |
-| `*Isometric` | 等轴测 |
-| `*Trimetric` | 三等轴测 |
-| `*Dimetric` | 二等轴测 |
+视图方向向量:
 
-### 设置视图比例
+| 方向 | Vector |
+|------|--------|
+| Front | `(0, -1, 0)` |
+| Top | `(0, 0, 1)` |
+| Right | `(1, 0, 0)` |
+| Left | `(-1, 0, 0)` |
+| Rear | `(0, 1, 0)` |
+| Bottom | `(0, 0, -1)` |
+
+### 投影组（自动生成三视图）
 
 ```python
-view.ScaleRatio = (1.0, 2.0)  # 1:2 比例
-view.ScaleRatio = (2.0, 1.0)  # 2:1 比例
+group = doc.addObject("TechDraw::DrawProjGroup", "ProjGroup")
+group.Source = [body_object]
+group.X = 200; group.Y = 100
+group.Scale = 1.0
+page.addView(group)
+```
+
+### 剖视图
+
+```python
+section = doc.addObject("TechDraw::DrawViewSection", "Section")
+section.BaseView = front_view
+section.SectionNormal = FreeCAD.Vector(0, 1, 0)
+section.X = 300; section.Y = 100
+page.addView(section)
 ```
 
 ## 尺寸标注
 
-### 自动标注（模型项目）
+### 通用尺寸
 
 ```python
-drawing.Extension.InsertModelAnnotations3(
-    InsertType,    # int: 0=整个模型
-    AnnotationType, # int: 32=标记为图纸的尺寸
-    DuplicateDims, # bool
-    AutoArrange,   # bool
-    UseDoc,        # bool
-    UseView        # bool
-)
+dim = doc.addObject("TechDraw::DrawViewDimension", "Dim")
+dim.Type = "Distance"  # 或 "DistanceX" "DistanceY" "Radius" "Diameter" "Angle"
+dim.References2D = [(view, "Edge1"), (view, "Edge2")]
+dim.X = 150; dim.Y = 80
 ```
 
-### 手动添加尺寸
+### 标注类型
+
+| Type | 说明 |
+|------|------|
+| `Distance` | 两点/边距离 |
+| `DistanceX` | X 方向距离 |
+| `DistanceY` | Y 方向距离 |
+| `Radius` | 半径 |
+| `Diameter` | 直径 |
+| `Angle` | 角度 |
+
+## 注释
 
 ```python
-# 先选择两个实体
-drawing.Extension.SelectByID2("Edge1@View1", "EDGE", 0, 0, 0, False, 0, None, 0)
-drawing.Extension.SelectByID2("Edge2@View1", "EDGE", 0, 0, 0, True, 0, None, 0)
-# 添加尺寸
-drawing.AddDimension2(x, y, 0)  # 尺寸标注放置位置
+annotation = doc.addObject("TechDraw::DrawViewAnnotation", "Note")
+annotation.Text = ["技术要求:", "1. 未注圆角 R2", "2. 表面处理: 阳极氧化"]
+annotation.X = 50; annotation.Y = 250
 ```
 
-## 注释与标注
+## 导出
+
+### PDF
 
 ```python
-# 添加注释
-note = drawing.InsertNote(text)
+import TechDrawGui
+TechDrawGui.exportPageAsPdf(page, "/path/to/output.pdf")
+```
 
-# 添加表面粗糙度符号
-drawing.InsertSurfaceFinishSymbol3(...)
+### SVG
 
-# 添加焊接符号
-drawing.InsertWeldSymbol(...)
+```python
+TechDrawGui.exportPageAsSvg(page, "/path/to/output.svg")
+```
 
-# 添加基准符号
-drawing.InsertDatumTag2(...)
+### DXF
+
+```python
+TechDrawGui.exportPageAsDxf(page, "/path/to/output.dxf")
 ```
 
 ## BOM 表
 
-```python
-bom = drawing.InsertBomTable4(
-    TemplateName,  # str: BOM 模板路径(.sldbomtbt)
-    X, Y,          # float: 位置
-    BomType,       # int: 1=顶层, 2=仅零件, 3=缩进
-    Configuration, # str: 配置名
-    TableAnchor,   # str: 锚点名
-    Hidden         # bool: 是否包含隐藏组件
-)
-```
-
-## 图纸操作
+TechDraw 内置 BOM 通过 `balloon` + `spreadsheet` 实现：
 
 ```python
-# 获取当前图纸
-sheet = drawing.GetCurrentSheet()
+# 在电子表格中创建 BOM
+sheet = doc.addObject("Spreadsheet::Sheet", "BOM")
+sheet.set("A1", "序号"); sheet.set("B1", "名称"); sheet.set("C1", "数量")
+sheet.set("A2", "1");    sheet.set("B2", "底板"); sheet.set("C2", "1")
 
-# 获取所有图纸名称
-names = drawing.GetSheetNames()
-
-# 激活指定图纸
-drawing.ActivateSheet(sheetName)
-
-# 添加新图纸
-drawing.NewSheet4(
-    Name,        # str: 图纸名称
-    PaperSize,   # int: 纸张大小（5=A4, 6=A3, 7=A2, 8=A1, 9=A0）
-    TemplateIn,  # int: 12=自定义
-    Scale1,      # float: 比例分子
-    Scale2,      # float: 比例分母
-    FirstAngle,  # bool: 第一角投影法
-    Template,    # str: 图纸格式路径
-    W, H,        # float: 宽高
-    PropertySheet, # str
-    Zone_LeftMargin, Zone_RightMargin, Zone_TopMargin, Zone_BottomMargin,
-    Zone_Col, Zone_Row  # int: 分区
-)
-
-# 设置图纸格式
-sheet.SetTemplateName(formatPath)  # .slddrt 文件路径
-```
-
-## 导出 PDF
-
-```python
-sw = model.GetSldWorksObject()
-pdf_data = sw.GetExportFileData(1)  # swExportPDFData
-sheet_names = drawing.GetSheetNames()
-pdf_data.SetSheets(0, sheet_names)  # 0=指定图纸
-
-errors = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-warnings = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-model.Extension.SaveAs("output.pdf", 0, 1, pdf_data, errors, warnings)
+# 将 BOM 放到 TechDraw 页面
+bom_view = doc.addObject("TechDraw::DrawViewSpreadsheet", "BOMView")
+bom_view.Source = sheet
+bom_view.X = 10; bom_view.Y = 10
+page.addView(bom_view)
 ```

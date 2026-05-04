@@ -1,129 +1,89 @@
 # 常见问题排查
 
-## 连接问题
+## 拓扑命名问题 (TNP)
 
-### 无法连接到 SolidWorks
+FreeCAD 的经典问题：几何体修改后，边/面名称会变化，导致引用了这些名称的特征（如 Fillet、Chamfer）损坏。
+
+### 解决方案
+
+1. **避免直接引用生成面**: 使用 Datum Plane 定位草图，而非在生成的面上创建草图
+2. **用 Sketch 定位**: 在标准平面上创建草图，通过表达式控制位置
+3. **引用基准**: 对 Axis/Plane 的引用比对面/边的引用更稳定
+4. **Spreadsheet 驱动**: 用表达式而非固定值
+
+## `doc.recompute()` 失败
 
 ```
-错误: pywintypes.com_error: (-2147221005, '无效的类字符串', None, None)
+Exception: Recompute failed!
 ```
 
-**原因**: SolidWorks 未安装或 COM 未注册
-**解决**: 确认 SolidWorks 已安装，尝试指定版本号连接：
+排查步骤：
+1. 检查 Report View (View → Panels → Report View)
+2. 逐个检查特征是否有红色感叹号标记
+3. 尝试 `doc.recompute(True)` 强制重建
+
+## 宏脚本无法导入模块
+
 ```python
-sw = win32com.client.Dispatch("SldWorks.Application.32")  # SW 2024
+ModuleNotFoundError: No module named 'xxx'
 ```
 
-### GetActiveObject 失败
+FreeCAD 宏环境使用 FreeCAD 内置 Python，需要：
+- 确保模块安装在 FreeCAD Python 的 site-packages 中
+- 或手动添加路径: `sys.path.append("/path/to/module")`
 
-```
-错误: pywintypes.com_error: (-2147221021, '操作不可用', None, None)
-```
+## AppImage 路径问题
 
-**原因**: SolidWorks 未运行
-**解决**: 先手动启动 SolidWorks，或使用 `Dispatch` 启动新实例
+FreeCAD AppImage 的资源路径与安装版不同：
 
-### Python 32/64 位不匹配
-
-**原因**: Python 位数必须与 SolidWorks 一致（通常为 64 位）
-**解决**: 安装 64 位 Python
-
-## 类型错误
-
-### SelectByID2 类型不匹配
-
-```
-错误: TypeError: Objects of type 'NoneType' can not be converted to a COM VARIANT
-```
-
-**解决**: 对 Callout 参数使用显式 VARIANT：
 ```python
-from win32com.client import VARIANT
-import pythoncom
-callout = VARIANT(pythoncom.VT_DISPATCH, None)
-model.Extension.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, callout, 0)
+# 资源目录
+FreeCAD.getResourceDir()
+# → /tmp/.mount_FreeCAxxxxx/usr/share/
+
+# 用户数据目录
+FreeCAD.getUserAppDataDir()
+# → ~/.local/share/FreeCAD/
+
+# 宏目录
+FreeCAD.getUserMacroDir()
+# → ~/.local/share/FreeCAD/Macro/
 ```
 
-### by-ref 参数错误
+## 零件导出后尺寸错误
 
-**解决**: 使用 VARIANT 包装输出参数：
-```python
-errors = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-warnings = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-```
+STL 导出默认单位是 mm。如果导出后发现尺寸不对（如放大 10 倍），检查 STL 导出选项中的单位设置。
 
-## 操作失败
-
-### 特征创建失败（返回 None）
+## PartDesign 特征无法创建
 
 常见原因：
-1. **未选择正确实体** - 检查 SelectByID2 的实体名称和类型
-2. **草图未完全约束** - 添加足够的约束和尺寸
-3. **草图有开环** - 拉伸需要闭合轮廓
-4. **单位错误** - API 使用米，不是毫米
+1. **没有激活的 Body**: 特征必须在 Body 内创建
+2. **草图不在 Body 中**: 使用 `body.newObject()` 而非 `doc.addObject()` 创建草图
+3. **上一个特征有错误**: 红色感叹号，先修复再继续
 
-### 基准面选择失败
+## Sketcher 过约束/欠约束
 
-**原因**: 中英文名称不同
-**解决**:
-```python
-# 尝试英文名称
-success = model.Extension.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, None, 0)
-if not success:
-    # 尝试中文名称
-    model.Extension.SelectByID2("前视基准面", "PLANE", 0, 0, 0, False, 0, None, 0)
+- **过约束**: 删除冲突约束，FreeCAD 会高亮显示冲突的约束
+- **欠约束**: 草图仍可自由移动，添加必要的尺寸/几何约束
+- 使用 `sketch.solve()` 检查约束状态
+
+## 布尔运算失败
+
+```
+BRepAlgoAPI: intersection operation failed
 ```
 
-### 保存/导出失败
+常见原因：
+- 两个对象无交集
+- 共面/共线问题（偏移 0.001mm 解决）
+- 非实体（检查 Shape 是否为 Solid: `obj.Shape.ShapeType == "Solid"`）
 
-检查错误码：
-```python
-errors = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-warnings = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
-success = model.Extension.SaveAs(path, 0, 1, None, errors, warnings)
-print(f"错误码: {errors.value}, 警告码: {warnings.value}")
-# 查看 references/export.md 中的错误码对照表
-```
+## Export 无反应
 
-## 性能优化
+部分导出格式需要 FreeCAD GUI 模式（如 PDF），headless 模式下可能失败。
 
-### 大型装配体操作慢
+## 安装问题
 
-```python
-# 开启后台处理模式
-model.FeatureManager.EnableFeatureTree = False
-model.ActiveView.EnableGraphicsUpdate = False
-
-# ... 执行操作 ...
-
-# 恢复并刷新
-model.FeatureManager.EnableFeatureTree = True
-model.ActiveView.EnableGraphicsUpdate = True
-model.GraphicsRedraw2()
-```
-
-### 批量操作优化
-
-```python
-# 禁用自动重建
-sw.UserControl = False
-
-# 执行批量操作...
-
-# 手动重建
-model.EditRebuild3()
-sw.UserControl = True
-```
-
-## 版本号对照
-
-| SolidWorks | 修订号 | ProgID |
-|---|---|---|
-| 2020 | 28 | SldWorks.Application.28 |
-| 2021 | 29 | SldWorks.Application.29 |
-| 2022 | 30 | SldWorks.Application.30 |
-| 2023 | 31 | SldWorks.Application.31 |
-| 2024 | 32 | SldWorks.Application.32 |
-| 2025 | 33 | SldWorks.Application.33 |
-
-公式: `修订号 = (年份 - 2000) + 8`
+- **不要用 snap**: snap 版 FreeCAD 有问题且不受支持
+- **PPA 版可能过旧**: 检查 `freecad --version`，MCP 需要 1.1+
+- **AppImage**: 下载后需 `chmod +x`

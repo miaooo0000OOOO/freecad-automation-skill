@@ -1,358 +1,117 @@
-# SolidWorks Automation Skill
+# FreeCAD Automation Skill
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![SolidWorks](https://img.shields.io/badge/SolidWorks-2020--2025-red.svg)](https://www.solidworks.com/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![FreeCAD 1.1+](https://img.shields.io/badge/FreeCAD-1.1+-orange.svg)](https://www.freecad.org/)
 
-通过 Python COM 接口自动化控制 SolidWorks 的完整工具集，可被 Codex / Claude / OpenClaw（龙虾）等代理直接复用。支持零件建模、装配体、工程图、钣金、焊件、仿真等全流程自动化操作。
+FreeCAD 自动化技能工具集，提供可在 FreeCAD 宏编辑器中直接运行的 Python 脚本，以及 Hermes Agent 的 MCP 工具集成。支持零件建模、装配体、工程图 (TechDraw)、CAM/CNC、网格导出。
 
-[English](#english) | [中文](#中文)
+## 特性
 
----
+- **零件建模** — 草图绘制、凸台/切除拉伸、旋转、圆角、倒角、阵列
+- **装配体** — 零件导入、干涉检查、配合约束（根据实际 WB 确定）
+- **工程图** — TechDraw 视图、剖视图、尺寸标注、BOM 表、PDF/SVG 导出
+- **文件导出** — STEP、STL、IGES、OBJ、BREP
+- **参数化建模** — Spreadsheet 参数驱动（推荐方式）
+- **CAM/CNC** — Path Workbench 刀路生成（需 FreeCAD 1.2-dev）
+- **FEM 仿真** — CalculiX 求解器集成
 
-## 中文
+## 环境要求
 
-### ✨ 特性
+- FreeCAD 1.1+ (Linux / macOS / Windows)
+- FreeCAD 内置 Python 3.10+ 即可，无需额外安装 Python
+- MCP 集成需额外安装 [freecad-mcp](https://github.com/blwfish/freecad-mcp) addon
 
-- 🔧 **零件建模** - 草图绘制、拉伸、旋转、倒角、圆角、阵列等
-- 🔩 **装配体操作** - 添加组件、配合关系、干涉检查、爆炸视图
-- 📐 **工程图出图** - 三视图、剖视图、尺寸标注、BOM 表
-- 💾 **文件导出** - STEP、STL、IGES、PDF、DXF/DWG、Parasolid
-- 🔨 **钣金设计** - 基体法兰、边线法兰、展开图导出
-- ⚡ **焊件设计** - 结构构件、切割清单
-- 📊 **FEA 仿真** - 静态分析、频率分析、热分析
-- 📝 **自定义属性** - 读写文件属性、配置管理、设计表
+## 两种使用方式
 
-### 📋 环境要求
+### 方式 1: MCP 工具（Hermes Agent 对话式）
 
-- **操作系统**: Windows 10/11
-- **SolidWorks**: 2020-2025 任意版本
-- **Python**: 3.8 或更高版本
-- **依赖库**: `pywin32`
+安装 AICopilot addon + MCP Bridge 后，通过 Hermes Agent 直接对话建模。详见 `freecad-mcp` 技能。
 
-### 🚀 快速开始
+### 方式 2: FreeCAD 宏脚本
 
-#### 方式一：npx 一键安装（推荐）
-
-```bash
-npx github:wzyn20051216/solidworks-automation-skill
-```
-
-自动下载并安装到 Claude/Codex/OpenClaw 等已检测到的 skills 目录，无需手动配置。
-
-#### 方式二：OpenClaw / 龙虾 使用
-
-OpenClaw 兼容本 skill 的 `SKILL.md + scripts/ + references/` 目录结构。推荐把技能放在以下任一目录：
-
-```text
-~/.openclaw/skills/solidworks-automation/
-~/.agents/skills/solidworks-automation/
-```
-
-安装后，可直接在 OpenClaw 中使用自然语言驱动 SolidWorks，例如：
-
-```text
-用 SolidWorks 新建一个 120x80x10 mm 的安装板，四角各打一个 phi6 孔，保存到 C:\temp\plate.sldprt，并导出 STEP 到 C:\temp\plate.step
-```
-
-OpenClaw 侧的接入约定、执行模板与排障说明见：
-
-```text
-references/openclaw.md
-```
-
-#### 方式三：Claude CLI 安装
-
-```bash
-claude skill add https://github.com/wzyn20051216/solidworks-automation-skill
-```
-
-#### 方式四：手动克隆
-
-##### 1. 安装依赖
-
-```bash
-pip install pywin32
-```
-
-##### 2. 克隆仓库
-
-```bash
-git clone https://github.com/wzyn20051216/solidworks-automation-skill.git
-cd solidworks-automation-skill
-```
-
-##### 3. 运行示例
-
-确保 SolidWorks 已经运行,然后执行:
+在 FreeCAD 宏编辑器中运行 `scripts/` 下的 Python 脚本：
 
 ```python
-import sys
-sys.path.insert(0, r"./scripts")
+# 在 FreeCAD Python 控制台或宏编辑器中
+exec(open("/path/to/scripts/fc_connect.py").read())
+exec(open("/path/to/scripts/fc_part.py").read())
+```
 
-from sw_connect import connect_solidworks, mm, deg, new_document
-from sw_part import start_sketch, sketch_rectangle, end_sketch, extrude_boss
+## 快速示例
 
-# 连接 SolidWorks
-sw, model = connect_solidworks()
+```python
+# 在 FreeCAD 宏编辑器中运行
+import FreeCAD
+import Part
+import Sketcher
+import PartDesign
 
-# 创建新零件
-model = new_document(sw, "part")
+doc = FreeCAD.newDocument("QuickStart")
 
-# 在前视基准面上绘制矩形
-start_sketch(model, "Front Plane")
-sketch_rectangle(model, 0, 0, mm(50), mm(30))
-end_sketch(model)
+# 创建基体
+body = doc.addObject("PartDesign::Body", "Body")
+sketch = body.newObject("Sketcher::SketchObject", "Sketch")
+sketch.AttachmentSupport = (doc.getObject("XY_Plane"), "")
+sketch.MapMode = "FlatFace"
 
-# 拉伸 10mm
-extrude_boss(model, "Sketch1", mm(10))
+# 画圆
+sketch.addGeometry(Part.Circle(
+    FreeCAD.Vector(0, 0, 0), FreeCAD.Vector(0, 0, 1), 25
+), False)
+doc.recompute()
+
+# 拉伸
+pad = body.newObject("PartDesign::Pad", "Pad")
+pad.Profile = sketch
+pad.Length = 50
+doc.recompute()
 
 print("零件创建完成!")
 ```
 
-### 📚 文档结构
+## 文档结构
 
 ```
-solidworks-automation-skill/
-├── scripts/              # Python 脚本模块
-│   ├── sw_connect.py    # 连接与文档管理
-│   ├── sw_part.py       # 零件建模
-│   ├── sw_assembly.py   # 装配体操作
-│   ├── sw_drawing.py    # 工程图
-│   └── sw_export.py     # 文件导出
-├── references/          # API 参考文档
-│   ├── openclaw.md
+freecad-automation/
+├── scripts/              # FreeCAD 宏脚本
+│   ├── fc_connect.py     # 文档操作
+│   ├── fc_part.py        # 零件建模
+│   ├── fc_assembly.py    # 装配体
+│   ├── fc_drawing.py     # 工程图
+│   └── fc_export.py      # 文件导出
+├── references/           # API 参考
 │   ├── part-modeling.md
 │   ├── assembly.md
 │   ├── drawing.md
 │   ├── export.md
 │   ├── advanced.md
 │   └── troubleshooting.md
-├── examples/            # 示例代码
+├── examples/             # 示例代码
+│   ├── 01_basic_part.py
+│   ├── 02_complex_part.py
+│   ├── 03_assembly.py
+│   ├── 04_batch_export.py
+│   └── 05_drawing.py
+├── SKILL.md              # 技能入口
 └── README.md
 ```
 
-### 🎯 使用示例
+## 关键概念
 
-#### 创建零件
+- **单位**: FreeCAD 原生使用 mm 和度，无需转换函数
+- **Part vs PartDesign**: PartDesign 适合参数化特征序列，Part 适合简单布尔运算
+- **参数化优先**: 用 Spreadsheet 定义尺寸别名，表达式绑定特征属性
+- **TNP 规避**: 避免直接引用生成的边/面名称，优先用 Datum Plane 定位
 
-```python
-from sw_connect import connect_solidworks, mm, new_document
-from sw_part import *
+## 常见问题
 
-sw, _ = connect_solidworks()
-model = new_document(sw, "part")
+详见 [references/troubleshooting.md](./references/troubleshooting.md)
 
-# 绘制草图
-start_sketch(model, "Front Plane")
-sketch_circle(model, 0, 0, mm(25))
-end_sketch(model)
+## 贡献
 
-# 拉伸
-extrude_boss(model, "Sketch1", mm(50))
-```
+欢迎提交 Issue 和 Pull Request。
 
-#### 装配体操作
+## 许可证
 
-```python
-from sw_connect import connect_solidworks, new_document
-from sw_assembly import add_component, add_mate_coincident
-
-sw, _ = connect_solidworks()
-asm = new_document(sw, "assembly")
-
-# 添加零件
-comp1 = add_component(asm, r"C:\parts\part1.sldprt", 0, 0, 0)
-comp2 = add_component(asm, r"C:\parts\part2.sldprt", 0.1, 0, 0)
-
-# 添加配合
-add_mate_coincident(asm, "Face1@part1", "FACE", "Face1@part2", "FACE")
-```
-
-#### 导出文件
-
-```python
-from sw_connect import connect_solidworks, open_document
-from sw_export import export_to_step, export_to_stl
-
-sw, _ = connect_solidworks()
-model = open_document(sw, r"C:\parts\mypart.sldprt")
-
-# 导出 STEP
-export_to_step(model, r"C:\output\mypart.step")
-
-# 导出 STL
-export_to_stl(model, r"C:\output\mypart.stl", quality="fine")
-```
-
-### 🔑 核心概念
-
-#### 单位转换
-
-SolidWorks API 使用**米**作为基本单位,使用辅助函数进行转换:
-
-```python
-from sw_connect import mm, deg
-
-length = mm(50)      # 50mm → 0.05m
-angle = deg(90)      # 90° → 1.5708 弧度
-```
-
-#### 实体选择
-
-操作特征前需要先选择实体:
-
-```python
-model.Extension.SelectByID2(
-    "Front Plane",  # 实体名称
-    "PLANE",        # 实体类型
-    0, 0, 0,        # 坐标
-    False,          # 追加选择
-    0,              # 标记
-    None,           # 标注
-    0               # 选择标记
-)
-```
-
-#### 基准面名称
-
-| 英文版 | 中文版 | 法线方向 |
-|--------|--------|----------|
-| Front Plane | 前视基准面 | Z 轴 |
-| Top Plane | 上视基准面 | Y 轴 |
-| Right Plane | 右视基准面 | X 轴 |
-
-从当前版本开始，`start_sketch()` 会自动在中英文默认基准面名称之间兜底切换，更适合代理在不同语言版本的 SolidWorks 中执行。
-
-### 🛠️ 高级功能
-
-- **批量处理**: 批量打开、转换、导出文件
-- **配置管理**: 创建和切换配置,修改配置参数
-- **自定义属性**: 读写零件属性,支持配置特定属性
-- **设计表**: 通过 Excel 驱动参数化设计
-- **钣金展开**: 导出 DXF 展开图用于激光切割
-- **仿真分析**: 创建 FEA 算例,运行分析,获取结果
-
-详见 [references/](./references/) 目录下的完整文档。
-
-### ❓ 常见问题
-
-#### OpenClaw 里没有识别到这个 skill？
-
-检查：
-1. 目录是否放在 `~/.openclaw/skills/solidworks-automation/` 或 `~/.agents/skills/solidworks-automation/`
-2. 目录根下是否存在 `SKILL.md`
-3. 当前会话是否在安装后重新开始
-4. Python / `pywin32` 是否已就绪
-
-#### 无法连接 SolidWorks?
-
-确保:
-1. SolidWorks 已经运行
-2. Python 位数与 SolidWorks 一致(通常为 64 位)
-3. 已安装 `pywin32`: `pip install pywin32`
-
-#### 特征创建失败?
-
-检查:
-1. 草图是否闭合
-2. 单位是否正确(使用 `mm()` 转换)
-3. 实体是否正确选择
-4. 查看 [troubleshooting.md](./references/troubleshooting.md)
-
-### 🤝 贡献
-
-欢迎提交 Issue 和 Pull Request!
-
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m '添加某个功能'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
-
-### 📄 许可证
-
-本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件
-
-### 🙏 致谢
-
-- SolidWorks API 文档
-- pywin32 项目
-- 所有贡献者
-
----
-
-## English
-
-### ✨ Features
-
-- 🔧 **Part Modeling** - Sketching, extrusion, revolution, chamfer, fillet, patterns
-- 🔩 **Assembly Operations** - Add components, mates, interference detection, exploded views
-- 📐 **Drawing Creation** - Standard views, section views, dimensions, BOM tables
-- 💾 **File Export** - STEP, STL, IGES, PDF, DXF/DWG, Parasolid
-- 🔨 **Sheet Metal** - Base flange, edge flange, flat pattern export
-- ⚡ **Weldments** - Structural members, cut lists
-- 📊 **FEA Simulation** - Static, frequency, thermal analysis
-- 📝 **Custom Properties** - Read/write file properties, configuration management
-
-### 📋 Requirements
-
-- **OS**: Windows 10/11
-- **SolidWorks**: 2020-2025 (any version)
-- **Python**: 3.8+
-- **Dependencies**: `pywin32`
-
-### 🚀 Quick Start
-
-#### 1. Install Dependencies
-
-```bash
-pip install pywin32
-```
-
-#### 2. Clone Repository
-
-```bash
-git clone https://github.com/yourusername/solidworks-automation-skill.git
-cd solidworks-automation-skill
-```
-
-#### 3. Run Example
-
-Make sure SolidWorks is running, then:
-
-```python
-import sys
-sys.path.insert(0, r"./scripts")
-
-from sw_connect import connect_solidworks, mm, new_document
-from sw_part import start_sketch, sketch_rectangle, end_sketch, extrude_boss
-
-# Connect to SolidWorks
-sw, model = connect_solidworks()
-
-# Create new part
-model = new_document(sw, "part")
-
-# Draw rectangle on Front Plane
-start_sketch(model, "Front Plane")
-sketch_rectangle(model, 0, 0, mm(50), mm(30))
-end_sketch(model)
-
-# Extrude 10mm
-extrude_boss(model, "Sketch1", mm(10))
-
-print("Part created!")
-```
-
-### 📚 Documentation
-
-See [references/](./references/) directory for complete API documentation.
-
-### 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-### 📄 License
-
-This project is licensed under the MIT License - see [LICENSE](LICENSE) file for details.
+MIT License — 详见 [LICENSE](LICENSE)

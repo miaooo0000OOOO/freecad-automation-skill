@@ -1,42 +1,40 @@
 """
-示例 4: 批量导出文件
-演示如何批量将 SolidWorks 文件导出为 STEP 格式
+示例 4: 批量导出
+读取目录中的所有 FCStd 文件，导出为 STEP 格式。
+在 FreeCAD 宏编辑器中运行。
 """
-import sys
-sys.path.insert(0, r"../scripts")
 
-from sw_connect import connect_solidworks
-from sw_export import batch_export
-import glob
+import FreeCAD
+import Import
+import os
+from pathlib import Path
 
-def main():
-    sw, _ = connect_solidworks()
+# === 配置 ===
+INPUT_DIR = "/tmp/fcstd_parts"     # 修改为你的路径
+OUTPUT_DIR = "/tmp/step_output"    # 修改为你的路径
+OUTPUT_EXT = ".step"
 
-    # 获取所有零件文件
-    input_dir = r"C:\parts"
-    output_dir = r"C:\exports\step"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    print(f"从 {input_dir} 批量导出...")
+results = {"success": 0, "failed": 0, "skipped": 0}
 
-    # 获取所有 .sldprt 文件
-    part_files = glob.glob(f"{input_dir}\\*.sldprt")
+for filename in sorted(os.listdir(INPUT_DIR)):
+    if not filename.endswith(".FCStd"):
+        results["skipped"] += 1
+        continue
 
-    if not part_files:
-        print("未找到零件文件!")
-        return
+    input_path = os.path.join(INPUT_DIR, filename)
+    base_name = os.path.splitext(filename)[0]
+    output_path = os.path.join(OUTPUT_DIR, base_name + OUTPUT_EXT)
 
-    print(f"找到 {len(part_files)} 个文件")
+    try:
+        doc = FreeCAD.openDocument(input_path)
+        Import.export(doc.Objects, output_path)
+        FreeCAD.closeDocument(doc.Name)
+        print(f"  OK: {filename} → {output_path}")
+        results["success"] += 1
+    except Exception as e:
+        print(f"FAIL: {filename} — {e}")
+        results["failed"] += 1
 
-    # 批量导出为 STEP
-    results = batch_export(sw, part_files, output_dir, ".step")
-
-    # 显示结果
-    print("\n导出结果:")
-    for result in results:
-        status = "✓" if result["success"] else "✗"
-        print(f"{status} {result['file']}")
-        if result["success"]:
-            print(f"   → {result['output']}")
-
-if __name__ == "__main__":
-    main()
+print(f"\n批量导出完成: {results['success']} 成功, {results['failed']} 失败, {results['skipped']} 跳过")

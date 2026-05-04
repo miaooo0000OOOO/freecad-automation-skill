@@ -1,57 +1,67 @@
 """
-示例 2: 创建复杂零件
-演示草图约束、多个特征、倒角和圆角
+示例 2: 创建复杂零件 — 带孔的底板
+使用 PartDesign 参数化特征序列。
+在 FreeCAD 宏编辑器中运行。
 """
-import sys
-sys.path.insert(0, r"../scripts")
 
-from sw_connect import connect_solidworks, mm, new_document
-from sw_part import (
-    start_sketch, sketch_rectangle, sketch_circle, end_sketch,
-    extrude_boss, extrude_cut, fillet, chamfer
-)
+import FreeCAD
+import Part
+import Sketcher
+import PartDesign
 
-def main():
-    sw, _ = connect_solidworks()
-    model = new_document(sw, "part")
+doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("ComplexPart")
 
-    # 1. 创建基体
-    print("创建基体...")
-    start_sketch(model, "Front Plane")
-    sketch_rectangle(model, 0, 0, mm(80), mm(60))
-    end_sketch(model)
-    extrude_boss(model, "Sketch1", mm(20))
+# === 1. 创建 Body ===
+body = doc.addObject("PartDesign::Body", "Body")
 
-    # 2. 在顶面创建孔
-    print("创建孔...")
-    # 选择顶面并开始草图
-    model.Extension.SelectByID2("", "FACE", 0, 0, mm(20), False, 0, None, 0)
-    model.SketchManager.InsertSketch(True)
+# === 2. 基体草图: 80x60 矩形 ===
+sketch = body.newObject("Sketcher::SketchObject", "BaseSketch")
+sketch.AttachmentSupport = (doc.getObject("XY_Plane"), "")
+sketch.MapMode = "FlatFace"
 
-    # 绘制 4 个孔
-    positions = [
-        (mm(20), mm(15)),
-        (mm(60), mm(15)),
-        (mm(20), mm(45)),
-        (mm(60), mm(45))
-    ]
-    for x, y in positions:
-        sketch_circle(model, x, y, mm(5))
+# 画矩形 (左下角坐标 0,0)
+sketch.addGeometry(Part.LineSegment(
+    FreeCAD.Vector(0, 0, 0), FreeCAD.Vector(80, 0, 0)), False)
+sketch.addGeometry(Part.LineSegment(
+    FreeCAD.Vector(80, 0, 0), FreeCAD.Vector(80, 60, 0)), False)
+sketch.addGeometry(Part.LineSegment(
+    FreeCAD.Vector(80, 60, 0), FreeCAD.Vector(0, 60, 0)), False)
+sketch.addGeometry(Part.LineSegment(
+    FreeCAD.Vector(0, 60, 0), FreeCAD.Vector(0, 0, 0)), False)
 
-    end_sketch(model)
-    extrude_cut(model, "Sketch2", 0)  # 0 = 完全贯穿
+doc.recompute()
 
-    # 3. 添加倒角和圆角
-    print("添加倒角和圆角...")
-    # 选择底部边线添加倒角
-    model.Extension.SelectByID2("", "EDGE", 0, 0, 0, False, 0, None, 0)
-    chamfer(model, mm(2), 45)
+# === 3. 拉伸 20mm ===
+pad = body.newObject("PartDesign::Pad", "Pad")
+pad.Profile = sketch
+pad.Length = 20
+doc.recompute()
 
-    # 选择顶部边线添加圆角
-    model.Extension.SelectByID2("", "EDGE", 0, 0, mm(20), False, 0, None, 0)
-    fillet(model, mm(3))
+# === 4. 孔草图: 4 个 M6 孔 ===
+hole_sketch = body.newObject("Sketcher::SketchObject", "HoleSketch")
+# 在顶面上创建 (Z=20)
+hole_sketch.AttachmentSupport = (doc.getObject("XY_Plane"), "")
+hole_sketch.MapMode = "FlatFace"
+hole_sketch.AttachmentOffset = FreeCAD.Placement(
+    FreeCAD.Vector(0, 0, 20), FreeCAD.Rotation(0, 0, 0))
 
-    print("复杂零件创建完成!")
+positions = [(20, 15), (60, 15), (20, 45), (60, 45)]
+for x, y in positions:
+    hole_sketch.addGeometry(
+        Part.Circle(FreeCAD.Vector(x, y, 0), FreeCAD.Vector(0, 0, 1), 3),
+        False
+    )
 
-if __name__ == "__main__":
-    main()
+doc.recompute()
+
+# === 5. 切除 (贯穿) ===
+pocket = body.newObject("PartDesign::Pocket", "Pocket")
+pocket.Profile = hole_sketch
+pocket.Length = 30  # 大于厚度即可贯穿
+doc.recompute()
+
+print("复杂零件创建完成!")
+print(f"对象列表: {[o.Name for o in doc.Objects]}")
+
+# 可选: 保存
+# doc.saveAs("/tmp/mounting_plate.FCStd")

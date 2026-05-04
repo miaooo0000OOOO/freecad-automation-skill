@@ -1,83 +1,86 @@
 # 装配体 API 参考
 
-## 添加组件
+FreeCAD 有多个装配 Workbench。常见方案：
+
+| Workbench | 特点 | 适用场景 |
+|-----------|------|---------|
+| 内置 Assembly (1.1+) | 官方集成，约束驱动 | 标准机械装配 |
+| A2Plus | 约束驱动，稳定成熟 | 通用装配 |
+| Assembly3 | 约束+连接，功能最全 | 复杂装配/运动仿真 |
+| Assembly4 | LCS 定位，自上而下 | 参数化装配 |
+
+安装: `Tools → Addon Manager → 搜索对应 Workbench`
+
+## 内置 Assembly (FreeCAD 1.1+)
+
+### 创建装配体
 
 ```python
-component = asm_model.AddComponent4(
-    CompPath,    # str: 零件/子装配体文件路径
-    ConfigName,  # str: 配置名（空字符串=默认）
-    X, Y, Z      # float: 放置位置（米）
+asm = doc.addObject("Assembly::AssemblyObject", "Assembly")
+```
+
+### 添加零件
+
+```python
+# 从文件插入
+import Import
+Import.insert("/path/to/part.step", doc.Name)
+# 拖动到 Assembly 容器中
+```
+
+配合操作通过 GUI 的 Joint 工具完成，Python API 仍在完善中。
+
+## A2Plus Workbench
+
+### 导入零件
+
+```python
+import a2plib
+a2plib.insertPart(doc, "/path/to/part.fcstd")
+```
+
+### 添加约束
+
+```python
+# 面贴合 (PlaneCoincident)
+a2plib.planeConstraint(
+    doc.Assembly, obj1.Name, "Face6",
+    obj2.Name, "Face3"
+)
+
+# 轴同心 (AxialCoincident)
+a2plib.axialConstraint(
+    doc.Assembly, obj1.Name, "Edge1",
+    obj2.Name, "Edge2"
 )
 ```
 
-## 配合类型
+## 通用操作（所有 WB）
 
-### AddMate5 参数
-
-```python
-mate = asm_model.AddMate5(
-    MateTypeFromEnum,   # int: 配合类型（见下表）
-    AlignFromEnum,      # int: 对齐方式（0=Aligned, 1=Anti-Aligned）
-    Flip,               # bool: 翻转方向
-    Distance,           # float: 距离值（距离配合时使用）
-    DistanceAbsUpperLimit,  # float: 距离上限
-    DistanceAbsLowerLimit,  # float: 距离下限
-    GearRatioNumerator,    # float: 齿轮比分子
-    GearRatioDenominator,  # float: 齿轮比分母
-    Angle,                 # float: 角度（弧度）
-    AngleAbsUpperLimit,    # float: 角度上限
-    AngleAbsLowerLimit,    # float: 角度下限
-    ForPositioningOnly     # bool: 仅用于定位
-)
-```
-
-### 配合类型枚举
-
-| 值 | 名称 | 说明 |
-|---|---|---|
-| 0 | swMateCOINCIDENT | 重合 |
-| 1 | swMateCONCENTRIC | 同心 |
-| 2 | swMatePERPENDICULAR | 垂直 |
-| 3 | swMatePARALLEL | 平行 |
-| 4 | swMateTANGENT | 相切 |
-| 5 | swMateDISTANCE | 距离 |
-| 6 | swMateANGLE | 角度 |
-| 8 | swMateLOCK | 锁定 |
-| 20 | swMateWIDTH | 宽度 |
-
-## 组件操作
+### 列出装配体对象
 
 ```python
-# 获取所有组件
-components = asm.GetComponents(True)  # True=仅顶层
-
-# 遍历组件
-for comp in components:
-    print(comp.Name2)           # 组件名
-    print(comp.GetPathName())   # 文件路径
-    print(comp.IsSuppressed())  # 是否被压缩
-
-# 压缩/解压缩
-comp.SetSuppression2(0)  # 0=Resolved, 2=Suppressed, 3=Lightweight
-
-# 替换组件
-asm.ReplaceComponents2(newPath, configName, False, replaceType, True)
+for obj in doc.Objects:
+    if obj.isDerivedFrom("App::Part") or obj.isDerivedFrom("Assembly::AssemblyObject"):
+        print(f"组件: {obj.Label}")
 ```
 
-## 干涉检查
+### 控制可见性
 
 ```python
-interference = asm.InterferenceDetection
-interference.TreatSubAssembliesAsComponents = False
-interference.TreatCoincidenceAsInterference = False
-interference.Done()
-count = interference.GetInterferenceCount()
+obj.Visibility = False  # 隐藏
+obj.Visibility = True   # 显示
 ```
 
-## 爆炸视图
+### 干涉检查
 
 ```python
-# 创建爆炸视图需要通过配置管理器
-config = model.GetActiveConfiguration()
-# 使用 IExplosionStepData 创建爆炸步骤
+# 使用 Part WB 的布尔交集检查
+a = doc.objA.Shape
+b = doc.objB.Shape
+interference = a.common(b)
+if interference.Volume > 0:
+    print(f"检测到干涉: {interference.Volume} mm³")
 ```
+
+或使用 MCP 工具: `mcp_freecad_spatial_query operation="interference_check"`

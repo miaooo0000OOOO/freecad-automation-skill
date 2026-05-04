@@ -1,159 +1,233 @@
 # 零件建模 API 参考
 
-## 草图操作
+## Sketcher 草图
 
-### 基准面选择
+### 创建草图
 
 ```python
-# 英文版
-model.Extension.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, None, 0)
-# 中文版
-model.Extension.SelectByID2("前视基准面", "PLANE", 0, 0, 0, False, 0, None, 0)
+# 在 Body 中创建草图
+body = doc.addObject("PartDesign::Body", "Body")
+sketch = body.newObject("Sketcher::SketchObject", "Sketch")
+sketch.AttachmentSupport = (doc.getObject("XY_Plane"), "")
+sketch.MapMode = "FlatFace"
 ```
 
-基准面对应关系：
-| 英文 | 中文 | 法线方向 |
-|---|---|---|
-| Front Plane | 前视基准面 | Z 轴 |
-| Top Plane | 上视基准面 | Y 轴 |
-| Right Plane | 右视基准面 | X 轴 |
+基准面对象名: `XY_Plane`, `XZ_Plane`, `YZ_Plane`
 
-### 草图几何体方法速查
+### 草图几何体
 
-| 方法 | 参数 | 说明 |
-|---|---|---|
-| `CreateLine(x1,y1,z1, x2,y2,z2)` | 起点终点坐标（米） | 直线 |
-| `CreateCircleByRadius(cx,cy,cz, r)` | 圆心+半径 | 圆 |
-| `CreateCenterRectangle(cx,cy,cz, rx,ry,rz)` | 中心+角点 | 中心矩形 |
-| `CreateCornerRectangle(x1,y1,z1, x2,y2,z2)` | 对角点 | 角点矩形 |
-| `CreateArc(cx,cy,cz, x1,y1,z1, x2,y2,z2, dir)` | 圆心+起终点+方向 | 圆弧 |
-| `CreatePolygon(cx,cy,cz, sx,sy,sz, sides, inscr)` | 中心+顶点+边数 | 正多边形 |
-| `CreateEllipse(cx,cy,cz, mx,my,mz, r)` | 中心+长轴端点+短轴半径 | 椭圆 |
-| `CreateSpline2(pointArray, closed)` | 点数组+是否闭合 | 样条曲线 |
-| `CreateSketchSlot(type, w, w, ...)` | 类型+宽度+端点 | 槽口 |
+所有单位为 mm，坐标在草图局部坐标系中。
+
+| 方法 | FreeCAD Python API |
+|------|-------------------|
+| 直线 | `sketch.addGeometry(Part.LineSegment(v1, v2), False)` |
+| 圆 | `sketch.addGeometry(Part.Circle(center, normal, radius), False)` |
+| 圆弧 | `sketch.addGeometry(Part.ArcOfCircle(circle, a1, a2), False)` |
+| 矩形 | 4x LineSegment 手动闭合 |
+| 正多边形 | Nx LineSegment 循环 |
+| 点 | `sketch.addGeometry(Part.Point(v), False)` |
 
 ### 草图约束
 
 ```python
-# 选中实体后添加约束
-model.SketchAddConstraints("sgHORIZONTAL")
+# 两点重合
+sketch.addConstraint(Sketcher.Constraint("Coincident", geo1, pos1, geo2, pos2))
+
+# 水平/垂直
+sketch.addConstraint(Sketcher.Constraint("Horizontal", geo_id))
+sketch.addConstraint(Sketcher.Constraint("Vertical", geo_id))
+
+# 距离约束
+sketch.addConstraint(Sketcher.Constraint("Distance", geo_id, value))
+
+# 半径约束
+sketch.addConstraint(Sketcher.Constraint("Radius", geo_id, value))
+
+# 点在线上
+sketch.addConstraint(Sketcher.Constraint("PointOnObject", geo_id, pos_id, target_geo_id))
 ```
 
-常用约束类型：`sgFIXED`, `sgHORIZONTAL`, `sgVERTICAL`, `sgCOLINEAR`, `sgPARALLEL`, `sgPERPENDICULAR`, `sgTANGENT`, `sgCONCENTRIC`, `sgEQUAL`, `sgSYMMETRIC`, `sgMIDPOINT`, `sgCOINCIDENT`
+几何索引从 0 开始。点索引: 1=起点, 2=终点, 3=圆心。
 
-## 特征操作
+固定约束: 对完全固定的几何体添加 `Sketcher.Constraint("Block", geo_id)`。
 
-### FeatureExtrusion3 参数详解
+### 约束类型速查
+
+| 类型 | 参数量 | 说明 |
+|------|--------|------|
+| `Coincident` | 2 | 两点重合 |
+| `PointOnObject` | 2 | 点在线上 |
+| `Horizontal` | 1 | 水平 |
+| `Vertical` | 1 | 垂直 |
+| `Parallel` | 2 | 平行 |
+| `Perpendicular` | 2 | 垂直 |
+| `Tangent` | 2 | 相切 |
+| `Equal` | 2 | 等长/等径 |
+| `Symmetric` | 3 | 对称 |
+| `Distance` | 1 + value | 距离 |
+| `DistanceX` | 1 + value | X 方向距离 |
+| `DistanceY` | 1 + value | Y 方向距离 |
+| `Radius` | 1 + value | 半径 |
+| `Diameter` | 1 + value | 直径 |
+| `Angle` | 2 + value | 角度 |
+
+## PartDesign 特征
+
+### Pad（凸台拉伸）
 
 ```python
-feature_mgr.FeatureExtrusion3(
-    Sd,           # bool: 单方向（True）或双方向（False）
-    Flip,         # bool: 翻转切割方向
-    Dir,          # bool: 翻转挤出方向
-    T1,           # int: 终止条件1 (见下表)
-    T2,           # int: 终止条件2（双方向时使用）
-    D1,           # float: 深度1（米）
-    D2,           # float: 深度2
-    Dchk1,        # bool: 拔模1
-    Dchk2,        # bool: 拔模2
-    Ddir1,        # bool: 拔模方向1向外
-    Ddir2,        # bool: 拔模方向2向外
-    Dang1,        # float: 拔模角度1（弧度）
-    Dang2,        # float: 拔模角度2
-    OffsetReverse1, # bool: 偏移反转1
-    OffsetReverse2, # bool: 偏移反转2
-    TranslateSurface, # bool: 平移曲面
-    Merge,        # bool: 合并结果
-    UseFeatScope, # bool: 自动选择实体范围
-    UseAutoSelect, # bool: 自动选择
-    T0,           # bool:
-    StartOffset   # float: 起始偏移
-)
+pad = body.newObject("PartDesign::Pad", "Pad")
+pad.Profile = sketch
+pad.Length = 50          # mm
+pad.Midplane = False     # True=两侧对称
+pad.Reversed = False     # True=反向拉伸
+doc.recompute()
 ```
 
-终止条件枚举：
-| 值 | 名称 | 说明 |
-|---|---|---|
-| 0 | swEndCondBlind | 给定深度 |
-| 1 | swEndCondThroughAll | 完全贯穿 |
-| 2 | swEndCondThroughAllBoth | 两侧贯穿 |
-| 5 | swEndCondUpToSurface | 成形到一曲面 |
-| 6 | swEndCondMidPlane | 两侧对称 |
-| 7 | swEndCondUpToBody | 成形到实体 |
-
-### FeatureCut4 参数详解
-
-与 FeatureExtrusion3 类似，但用于切除操作。额外参数：
-- `NormalCut`: 法向切除
-- `FlipSide`: 翻转切除侧
-
-### FeatureRevolve2 参数
+### Pocket（切除拉伸）
 
 ```python
-feature_mgr.FeatureRevolve2(
-    SingleDir,     # bool: 单方向
-    IsSolid,       # bool: 实体旋转（True）
-    IsThin,        # bool: 薄壁旋转
-    IsCut,         # bool: 切除旋转
-    ReverseDir,    # bool: 反转方向
-    BothDirectionUpToSameEntity, # bool
-    Dir1Type,      # int: 终止条件（0=Blind）
-    Dir2Type,      # int
-    Dir1Angle,     # float: 旋转角度（弧度）
-    Dir2Angle,     # float
-    OffsetReverse1, # bool
-    OffsetReverse2, # bool
-    OffsetDistance1, # float
-    OffsetDistance2, # float
-    ThinType,      # int: 薄壁类型
-    ThinThickness1, # float
-    ThinThickness2, # float
-    Merge,         # bool
-    UseFeatScope,  # bool
-    UseAutoSelect  # bool
-)
+pocket = body.newObject("PartDesign::Pocket", "Pocket")
+pocket.Profile = sketch
+pocket.Length = 20       # mm，设极大值表示贯穿
+pocket.Midplane = False
+pocket.Reversed = False
+doc.recompute()
 ```
 
-### 圆角/倒角
+贯穿: 设置 `pocket.Type = 1` (ThroughAll)
+
+### Revolution（旋转）
 
 ```python
-# 圆角 FeatureFillet 参数
-feature_mgr.FeatureFillet(
-    Options,   # int: 195 = 常用默认值
-    R1,        # float: 半径（米）
-    R2,        # float: 第二半径
-    R3,        # float: 第三半径
-    Rarray1,   # variant: 半径数组1
-    Rarray2,   # variant: 半径数组2
-    Rarray3    # variant: 半径数组3
-)
-
-# 倒角 InsertFeatureChamfer
-feature_mgr.InsertFeatureChamfer(
-    Options,     # int: 4 = 角度距离
-    ChamferType, # int: 1 = 等距离
-    Width,       # float: 距离（米）
-    Angle,       # float: 角度（弧度）
-    OtherDist,   # float: 另一距离
-    VertexDist1, # float
-    VertexDist2, # float
-    VertexDist3  # float
-)
+rev = body.newObject("PartDesign::Revolution", "Revolution")
+rev.Profile = sketch
+rev.Angle = 360          # 度
+rev.ReferenceAxis = (doc.getObject("Y_Axis"), ["N_Axis"])
+doc.recompute()
 ```
 
-## SelectByID2 实体类型
+### Fillet（倒圆角）
 
-| 类型字符串 | 说明 |
-|---|---|
-| `"PLANE"` | 基准面 |
-| `"FACE"` | 面 |
-| `"EDGE"` | 边线 |
-| `"VERTEX"` | 顶点 |
-| `"SKETCH"` | 草图 |
-| `"BODYFEATURE"` | 实体特征 |
-| `"COMPONENT"` | 组件 |
-| `"AXIS"` | 轴线 |
-| `"SKETCHSEGMENT"` | 草图线段 |
-| `"SKETCHPOINT"` | 草图点 |
-| `"EXTSKETCHSEGMENT"` | 外部草图线段 |
-| `"REFERENCECURVES"` | 参考曲线 |
+```python
+fillet = body.newObject("PartDesign::Fillet", "Fillet")
+fillet.Base = (edge_ref_1, edge_ref_2)
+fillet.Radius = 3        # mm
+doc.recompute()
+```
+
+边引用格式: `(App.ActiveDocument.Body, "Edge1")`
+
+### Chamfer（倒角）
+
+```python
+chamfer = body.newObject("PartDesign::Chamfer", "Chamfer")
+chamfer.Base = (edge_ref_1, edge_ref_2)
+chamfer.Size = 2         # mm
+doc.recompute()
+```
+
+### LinearPattern（线性阵列）
+
+```python
+pattern = body.newObject("PartDesign::LinearPattern", "LinearPattern")
+pattern.Originals = [pad_feature]
+pattern.Direction = (doc.getObject("X_Axis"), ["N_Axis"])
+pattern.Length = 100     # 总长
+pattern.Occurrences = 5  # 含原始
+doc.recompute()
+```
+
+### PolarPattern（圆形阵列）
+
+```python
+pattern = body.newObject("PartDesign::PolarPattern", "PolarPattern")
+pattern.Originals = [feature]
+pattern.Axis = (doc.getObject("Z_Axis"), ["N_Axis"])
+pattern.Angle = 360      # 总角度
+pattern.Occurrences = 6
+doc.recompute()
+```
+
+### Thickness（抽壳）
+
+```python
+thick = body.newObject("PartDesign::Thickness", "Thickness")
+thick.Base = (face_ref_1, face_ref_2)  # 要移除的面
+thick.Value = 2          # 壁厚 mm
+thick.Mode = 0           # 0=Skin, 1=Pipe
+doc.recompute()
+```
+
+### Mirrored（镜像）
+
+```python
+mirror = body.newObject("PartDesign::Mirrored", "Mirrored")
+mirror.Originals = [feature]
+mirror.MirrorPlane = (doc.getObject("XZ_Plane"), [""])
+doc.recompute()
+```
+
+## Part WB（非参数化快速建模）
+
+适合简单布尔运算，不需要 PartDesign Body：
+
+```python
+box = doc.addObject("Part::Box", "Box")
+box.Length = 100; box.Width = 50; box.Height = 30
+
+cyl = doc.addObject("Part::Cylinder", "Cylinder")
+cyl.Radius = 20; cyl.Height = 50
+
+# 布尔切割
+cut = doc.addObject("Part::Cut", "Cut")
+cut.Base = box
+cut.Tool = cyl
+doc.recompute()
+```
+
+### Part 基本体
+
+| 类型 | 对象 | 属性 |
+|------|------|------|
+| 立方体 | `Part::Box` | Length, Width, Height |
+| 圆柱 | `Part::Cylinder` | Radius, Height |
+| 球 | `Part::Sphere` | Radius |
+| 圆锥 | `Part::Cone` | Radius1, Radius2, Height |
+| 圆环 | `Part::Torus` | Radius1, Radius2 |
+
+### Part 布尔运算
+
+| 操作 | 对象 | 属性 |
+|------|------|------|
+| 并集 | `Part::Fuse` | Base + Tool |
+| 差集 | `Part::Cut` | Base + Tool |
+| 交集 | `Part::Common` | Base + Tool |
+
+## Part vs PartDesign
+
+- **PartDesign**: 参数化特征序列，每个特征基于前一个，适合工程零件设计
+- **Part**: 独立几何体 + 布尔运算，适合概念设计、简单形状组合
+
+## 参数化模式
+
+用 Spreadsheet 驱动尺寸（用户偏好方式）：
+
+```python
+# 1. 创建参数表
+sheet = doc.addObject("Spreadsheet::Sheet", "Params")
+sheet.set("A1", "100"); sheet.setAlias("A1", "length")
+sheet.set("B1", "60");  sheet.setAlias("B1", "width")
+sheet.set("C1", "10");  sheet.setAlias("C1", "thickness")
+
+# 2. 绑定到特征
+box = doc.addObject("Part::Box", "Box")
+box.setExpression("Length", "Params.length")
+box.setExpression("Width", "Params.width")
+box.setExpression("Height", "Params.thickness")
+doc.recompute()
+
+# 3. 修改参数自动更新模型
+sheet.set("A1", "150")  # 宽度变为 150
+doc.recompute()
+```

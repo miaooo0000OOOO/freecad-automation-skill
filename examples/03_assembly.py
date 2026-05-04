@@ -1,56 +1,48 @@
 """
-示例 3: 创建装配体
-演示如何添加组件并创建配合关系
-"""
-import sys
-sys.path.insert(0, r"../scripts")
+示例 3: 简单装配体
+将两个零件放入同一文档并定位。
+在 FreeCAD 宏编辑器中运行。
 
-from sw_connect import connect_solidworks, new_document, mm
-from sw_assembly import (
-    add_component,
-    add_mate_coincident,
-    add_mate_concentric,
-    get_components
+注意: 具体装配约束 API 取决于使用的 Assembly Workbench。
+本例使用 Part WB 的 Placement 手动定位。
+"""
+
+import FreeCAD
+import Part
+import math
+
+doc = FreeCAD.newDocument("AssemblyDemo")
+
+# === 零件 1: 底板 ===
+base = doc.addObject("Part::Box", "BasePlate")
+base.Length = 100
+base.Width = 60
+base.Height = 10
+base.Label = "底板"
+
+# === 零件 2: 圆柱销 ===
+pin = doc.addObject("Part::Cylinder", "Pin")
+pin.Radius = 8
+pin.Height = 30
+pin.Label = "销钉"
+
+# 移动到装配位置 (底板中心上方)
+pin.Placement = FreeCAD.Placement(
+    FreeCAD.Vector(50, 30, 10),  # 底板中心
+    FreeCAD.Rotation(0, 0, 0)
 )
 
-def main():
-    sw, _ = connect_solidworks()
+doc.recompute()
 
-    # 创建新装配体
-    print("创建装配体...")
-    asm = new_document(sw, "assembly")
+# 检查干涉
+interference = base.Shape.common(pin.Shape)
+if interference.Volume > 0:
+    print(f"检测到干涉! 体积: {interference.Volume:.1f} mm³")
+else:
+    print("无干涉")
 
-    # 添加第一个零件(固定)
-    print("添加零件...")
-    part1_path = r"C:\parts\base.sldprt"
-    part2_path = r"C:\parts\shaft.sldprt"
+print(f"装配包含: {[o.Label for o in doc.Objects]}")
 
-    comp1 = add_component(asm, part1_path, 0, 0, 0)
-    comp2 = add_component(asm, part2_path, mm(50), 0, 0)
-
-    # 添加配合关系
-    print("添加配合...")
-    # 重合配合 - 将两个平面对齐
-    add_mate_coincident(
-        asm,
-        "Front Plane@base-1", "PLANE",
-        "Front Plane@shaft-1", "PLANE"
-    )
-
-    # 同心配合 - 将两个圆柱面对齐
-    add_mate_concentric(
-        asm,
-        "Face1@base-1",
-        "Face1@shaft-1"
-    )
-
-    # 列出所有组件
-    print("\n装配体组件:")
-    components = get_components(asm)
-    for comp in components:
-        print(f"  - {comp['name']}: {comp['path']}")
-
-    print("\n装配体创建完成!")
-
-if __name__ == "__main__":
-    main()
+# 可选: 导出装配体
+# import Import
+# Import.export(doc.Objects, "/tmp/assembly.step")
