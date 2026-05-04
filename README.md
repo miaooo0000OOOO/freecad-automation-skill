@@ -104,6 +104,63 @@ freecad-automation/
 - **参数化优先**: 用 Spreadsheet 定义尺寸别名，表达式绑定特征属性
 - **TNP 规避**: 避免直接引用生成的边/面名称，优先用 Datum Plane 定位
 
+## 复现方法与测试环境
+
+### 系统环境
+
+| 项目 | 值 |
+|------|-----|
+| OS | Ubuntu 24.04 (noble) |
+| Kernel | Linux 6.17.0-22-generic x86_64 |
+| FreeCAD | 1.1.0 (Git shallow, 2026/04/14) |
+| FreeCAD 安装方式 | AppImage |
+| MCP Addon | blwfish/freecad-mcp (AICopilot) |
+| MCP Bridge | freecad_mcp_server.py (stdio) |
+| AI 模型 | deepseek v4 pro |
+
+### 复现方法
+
+1. 启动 FreeCAD (AppImage)
+2. 确保 AICopilot addon 已安装并运行 (`/tmp/freecad_mcp.sock`)
+3. 通过 Hermes Agent MCP 工具执行示例：
+
+```python
+# 示例 1: 基本零件 (Part WB 圆柱体)
+mcp_freecad_execute_python
+# 代码见 examples/01_basic_part.py
+# 预期: 体积 = 98174.8 mm³ (π×25²×50)
+
+# 示例 2: 复杂零件 (PartDesign 带孔底板)
+# 代码见 examples/02_complex_part.py
+# 预期: 体积 = 93738.1 mm³ (80×60×20 - 4×π×3²×20)
+
+# 示例 3: 装配体 (两零件 Placement 定位)
+# 代码见 examples/03_assembly.py
+# 预期: 无干涉
+
+# 示例 4: 批量导出 (FCStd → STEP)
+# 代码见 examples/04_batch_export.py
+# 预期: 生成有效 ISO-10303-21 STEP 文件
+
+# 示例 5: TechDraw 工程图 (三视图 + PDF 导出)
+# 代码见 examples/05_drawing.py
+# 预期: 3 个视图, PDF ~4200 bytes
+```
+
+3. 或直接在 FreeCAD 宏编辑器中运行 `scripts/fc_*.py`
+
+### 签名
+
+```
+——————————————————————————————————————
+内容由 AI (deepseek v4 pro) 修改
+使用 FreeCAD MCP 测试成功
+操作系统: Ubuntu 24.04 / FreeCAD 1.1.0 AppImage
+MCP Addon: blwfish/freecad-mcp AICopilot
+测试日期: 2026-05-04
+——————————————————————————————————————
+```
+
 ## 常见问题
 
 详见 [references/troubleshooting.md](./references/troubleshooting.md)
