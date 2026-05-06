@@ -45,3 +45,4 @@ desktop.ini
 *.dwg
 output/
 exports/
+test_results/

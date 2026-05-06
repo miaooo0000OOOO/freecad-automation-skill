@@ -1,7 +1,6 @@
 """
 示例 4: 批量导出
 读取目录中的所有 FCStd 文件，导出为 STEP 格式。
-在 FreeCAD 宏编辑器中运行。
 """
 
 import FreeCAD

@@ -1,4 +1,0 @@
-# FreeCAD 自带 Python，无需额外安装依赖
-# 本脚本仅供 FreeCAD 宏环境使用
-# 如需在系统 Python 中运行，需要安装 FreeCAD Python 绑定:
-# pip install freecad  (仅 Linux 部分发行版支持)

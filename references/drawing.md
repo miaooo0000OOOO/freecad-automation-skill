@@ -17,10 +17,10 @@ page.Template = template
 
 | 文件 | 尺寸 |
 |------|------|
-| `A4_LandscapeTD.svg` | A4 横向 |
-| `A4_PortraitTD.svg` | A4 纵向 |
-| `A3_LandscapeTD.svg` | A3 横向 |
-| `A2_LandscapeTD.svg` | A2 横向 |
+| `Default_Template_A4_Landscape.svg` | A4 横向 |
+| `Default_Template_A4_Portrait.svg` | A4 纵向 |
+| `Default_Template_A3_Landscape.svg` | A3 横向 |
+| `Default_Template_A2_Landscape.svg` | A2 横向 |
 
 ## 添加视图
 
@@ -95,42 +95,4 @@ dim.X = 150; dim.Y = 80
 annotation = doc.addObject("TechDraw::DrawViewAnnotation", "Note")
 annotation.Text = ["技术要求:", "1. 未注圆角 R2", "2. 表面处理: 阳极氧化"]
 annotation.X = 50; annotation.Y = 250
-```
-
-## 导出
-
-### PDF
-
-```python
-import TechDrawGui
-TechDrawGui.exportPageAsPdf(page, "/path/to/output.pdf")
-```
-
-### SVG
-
-```python
-TechDrawGui.exportPageAsSvg(page, "/path/to/output.svg")
-```
-
-### DXF
-
-```python
-TechDrawGui.exportPageAsDxf(page, "/path/to/output.dxf")
-```
-
-## BOM 表
-
-TechDraw 内置 BOM 通过 `balloon` + `spreadsheet` 实现：
-
-```python
-# 在电子表格中创建 BOM
-sheet = doc.addObject("Spreadsheet::Sheet", "BOM")
-sheet.set("A1", "序号"); sheet.set("B1", "名称"); sheet.set("C1", "数量")
-sheet.set("A2", "1");    sheet.set("B2", "底板"); sheet.set("C2", "1")
-
-# 将 BOM 放到 TechDraw 页面
-bom_view = doc.addObject("TechDraw::DrawViewSpreadsheet", "BOMView")
-bom_view.Source = sheet
-bom_view.X = 10; bom_view.Y = 10
-page.addView(bom_view)
 ```

@@ -22,33 +22,23 @@ Exception: Recompute failed!
 2. 逐个检查特征是否有红色感叹号标记
 3. 尝试 `doc.recompute(True)` 强制重建
 
-## 宏脚本无法导入模块
-
-```python
-ModuleNotFoundError: No module named 'xxx'
-```
-
-FreeCAD 宏环境使用 FreeCAD 内置 Python，需要：
-- 确保模块安装在 FreeCAD Python 的 site-packages 中
-- 或手动添加路径: `sys.path.append("/path/to/module")`
-
 ## AppImage 路径问题
 
 FreeCAD AppImage 的资源路径与安装版不同：
 
 ```python
-# 资源目录
 FreeCAD.getResourceDir()
 # → /tmp/.mount_FreeCAxxxxx/usr/share/
 
-# 用户数据目录
+# AppImage 1.1+ 版本化
 FreeCAD.getUserAppDataDir()
-# → ~/.local/share/FreeCAD/
+# → ~/.local/share/FreeCAD/v1-1/
 
-# 宏目录
 FreeCAD.getUserMacroDir()
-# → ~/.local/share/FreeCAD/Macro/
+# → ~/.local/share/FreeCAD/v1-1/Macro/
 ```
+
+⚠️ AppImage 1.1+ 使用版本化目录 `v1-1/` 而非 `FreeCAD/`。安装 addon 到非版本化目录会静默失败。
 
 ## 零件导出后尺寸错误
 
@@ -80,7 +70,25 @@ BRepAlgoAPI: intersection operation failed
 
 ## Export 无反应
 
-部分导出格式需要 FreeCAD GUI 模式（如 PDF），headless 模式下可能失败。
+STEP/STL/IGES 导出正常。TechDraw 导出在 MCP 中不可用。
+
+## MCP Bridge 文件权限问题
+
+`mcp_freecad_execute_code` 和 `mcp_freecad_get_view` 在 FreeCAD 进程用户下运行，无法写入用户主目录。
+
+**解决方法**: 始终保存到 `/tmp/`，再用 terminal 工具移动：
+```python
+# 在 execute_code 中
+doc.saveAs("/tmp/PartName.FCStd")
+```
+```bash
+# 然后在 terminal 中
+mv /tmp/PartName.FCStd /target/dir/
+```
+
+## MCP execute_code 截图永远空白
+
+`mcp_freecad_execute_code` 运行在无 GUI 上下文中，`Gui.ActiveDocument.ActiveView.saveImage()` 和 `view.getImage()` 均产生空白文件。**唯一可靠截图方式**: `mcp_freecad_get_view`。
 
 ## 安装问题
 

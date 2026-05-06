@@ -97,16 +97,6 @@ doc.recompute()
 
 贯穿: 设置 `pocket.Type = 1` (ThroughAll)
 
-### Revolution（旋转）
-
-```python
-rev = body.newObject("PartDesign::Revolution", "Revolution")
-rev.Profile = sketch
-rev.Angle = 360          # 度
-rev.ReferenceAxis = (doc.getObject("Y_Axis"), ["N_Axis"])
-doc.recompute()
-```
-
 ### Fillet（倒圆角）
 
 ```python

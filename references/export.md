@@ -9,9 +9,6 @@
 | STL | `.stl` | `Mesh.export(objs, path)` | 3D 打印/网格格式 |
 | OBJ | `.obj` | `Mesh.export(objs, path)` | 3D 带材质网格 |
 | BREP | `.brep` | `Part.Shape.exportBrep(path)` | OCCT 原生格式 |
-| PDF | `.pdf` | `page.exportPageAsPdf(path)` | TechDraw 工程图 |
-| SVG | `.svg` | `page.exportPageAsSvg(path)` | TechDraw 矢量图 |
-| DXF | `.dxf` | `page.exportPageAsDxf(path)` | TechDraw/2D |
 
 ## STEP 导出
 
@@ -66,9 +63,6 @@ for fcstd_file in input_dir.glob("*.FCStd"):
     print(f"已导出: {step_path}")
 ```
 
-## MCP 工具导出
+## 导出方式
 
-使用 MCP 工具可以避免手工写 Python：
-
-- `mcp_freecad_mesh_operations operation="export_mesh"` → STL/OBJ
-- `mcp_freecad_mesh_operations operation="export_file"` → STEP/IGES/BREP
+通过 `mcp_freecad_execute_code` 运行 FreeCAD Python API。

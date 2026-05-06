@@ -1,6 +1,5 @@
 """
 示例 1: 创建基本零件 — 圆柱体
-在 FreeCAD 宏编辑器中运行。
 """
 
 import FreeCAD

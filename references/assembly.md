@@ -30,31 +30,6 @@ Import.insert("/path/to/part.step", doc.Name)
 
 配合操作通过 GUI 的 Joint 工具完成，Python API 仍在完善中。
 
-## A2Plus Workbench
-
-### 导入零件
-
-```python
-import a2plib
-a2plib.insertPart(doc, "/path/to/part.fcstd")
-```
-
-### 添加约束
-
-```python
-# 面贴合 (PlaneCoincident)
-a2plib.planeConstraint(
-    doc.Assembly, obj1.Name, "Face6",
-    obj2.Name, "Face3"
-)
-
-# 轴同心 (AxialCoincident)
-a2plib.axialConstraint(
-    doc.Assembly, obj1.Name, "Edge1",
-    obj2.Name, "Edge2"
-)
-```
-
 ## 通用操作（所有 WB）
 
 ### 列出装配体对象
@@ -74,8 +49,9 @@ obj.Visibility = True   # 显示
 
 ### 干涉检查
 
+✅ MCP 实测验证通过。`a.common(b)` 返回正确的干涉体积。
+
 ```python
-# 使用 Part WB 的布尔交集检查
 a = doc.objA.Shape
 b = doc.objB.Shape
 interference = a.common(b)
@@ -83,4 +59,4 @@ if interference.Volume > 0:
     print(f"检测到干涉: {interference.Volume} mm³")
 ```
 
-或使用 MCP 工具: `mcp_freecad_spatial_query operation="interference_check"`
+或通过 `mcp_freecad_execute_code` 运行 `a.common(b)` 代码。

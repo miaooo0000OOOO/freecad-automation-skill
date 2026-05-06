@@ -1,46 +1,35 @@
 # FreeCAD Automation Skill
 
+> ⚠️ 本项目是 FreeCAD（开源 CAD）自动化工具集，与 Dassault SolidWorks（商业 CAD 软件）**无关**。
+> SolidWorks 使用 VBA/C#/COM API，与 FreeCAD Python API 完全不同。
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![FreeCAD 1.1+](https://img.shields.io/badge/FreeCAD-1.1+-orange.svg)](https://www.freecad.org/)
 
-FreeCAD 自动化技能工具集，提供可在 FreeCAD 宏编辑器中直接运行的 Python 脚本，以及 Hermes Agent 的 MCP 工具集成。支持零件建模、装配体、工程图 (TechDraw)、网格导出。
+FreeCAD 自动化技能工具集，通过 Hermes Agent 的 MCP 工具集成控制 FreeCAD。支持零件建模、装配体、工程图 (TechDraw)、网格导出。
 
 ## 特性
 
 - **零件建模** — 草图绘制、凸台/切除拉伸、旋转、圆角、倒角、阵列
 - **装配体** — 零件导入、干涉检查、配合约束（根据实际 WB 确定）
-- **工程图** — TechDraw 视图、剖视图、尺寸标注、BOM 表、PDF/SVG 导出
+- **工程图** — TechDraw 视图、剖视图、尺寸标注、BOM 表
 - **文件导出** — STEP、STL、IGES、OBJ、BREP
 - **参数化建模** — Spreadsheet 参数驱动（推荐方式）
-- **FEM 仿真** — CalculiX 求解器集成
 
 ## 环境要求
 
 - FreeCAD 1.1+ (Linux / macOS / Windows)
 - FreeCAD 内置 Python 3.10+ 即可，无需额外安装 Python
-- MCP 集成需额外安装 [freecad-mcp](https://github.com/blwfish/freecad-mcp) addon
+- MCP 集成需额外安装 [freecad-mcp](https://github.com/neka-nat/freecad-mcp) addon
 
-## 两种使用方式
+## 使用方式
 
-### 方式 1: MCP 工具（Hermes Agent 对话式）
-
-安装 AICopilot addon + MCP Bridge 后，通过 Hermes Agent 直接对话建模。详见 `freecad-mcp` 技能。
-
-### 方式 2: FreeCAD 宏脚本
-
-在 FreeCAD 宏编辑器中运行 `scripts/` 下的 Python 脚本：
-
-```python
-# 在 FreeCAD Python 控制台或宏编辑器中
-exec(open("/path/to/scripts/fc_connect.py").read())
-exec(open("/path/to/scripts/fc_part.py").read())
-```
+安装 FreeCADMCP addon + MCP Bridge 后，通过 Hermes Agent 直接对话建模。详见 `freecad-mcp` 技能。
 
 ## 快速示例
 
 ```python
-# 在 FreeCAD 宏编辑器中运行
 import FreeCAD
 import Part
 import Sketcher
@@ -73,12 +62,11 @@ print("零件创建完成!")
 
 ```
 freecad-automation/
-├── scripts/              # FreeCAD 宏脚本
-│   ├── fc_connect.py     # 文档操作
-│   ├── fc_part.py        # 零件建模
-│   ├── fc_assembly.py    # 装配体
-│   ├── fc_drawing.py     # 工程图
-│   └── fc_export.py      # 文件导出
+├── examples/             # 可执行示例
+│   ├── 01_basic_part.py
+│   ├── 02_complex_part.py
+│   ├── 03_assembly.py
+│   └── 04_batch_export.py
 ├── references/           # API 参考
 │   ├── part-modeling.md
 │   ├── assembly.md
@@ -86,14 +74,11 @@ freecad-automation/
 │   ├── export.md
 │   ├── advanced.md
 │   └── troubleshooting.md
-├── examples/             # 示例代码
-│   ├── 01_basic_part.py
-│   ├── 02_complex_part.py
-│   ├── 03_assembly.py
-│   ├── 04_batch_export.py
-│   └── 05_drawing.py
 ├── SKILL.md              # 技能入口
-└── README.md
+├── README.md
+├── CONTRIBUTING.md
+├── setup.py
+└── .gitignore
 ```
 
 ## 关键概念
@@ -113,19 +98,19 @@ freecad-automation/
 | Kernel | Linux 6.17.0-22-generic x86_64 |
 | FreeCAD | 1.1.0 (Git shallow, 2026/04/14) |
 | FreeCAD 安装方式 | AppImage |
-| MCP Addon | blwfish/freecad-mcp (AICopilot) |
-| MCP Bridge | freecad_mcp_server.py (stdio) |
+| MCP Addon | neka-nat/freecad-mcp (FreeCADMCP) |
+| MCP Bridge | freecad-mcp (pip/uvx, RPC 端口 9875) |
 | AI 模型 | deepseek v4 pro |
 
 ### 复现方法
 
 1. 启动 FreeCAD (AppImage)
-2. 确保 AICopilot addon 已安装并运行 (`/tmp/freecad_mcp.sock`)
+2. 确保 FreeCADMCP addon 已安装并运行 (RPC 端口 9875)
 3. 通过 Hermes Agent MCP 工具执行示例：
 
 ```python
 # 示例 1: 基本零件 (Part WB 圆柱体)
-mcp_freecad_execute_python
+mcp_freecad_execute_code
 # 代码见 examples/01_basic_part.py
 # 预期: 体积 = 98174.8 mm³ (π×25²×50)
 
@@ -140,13 +125,8 @@ mcp_freecad_execute_python
 # 示例 4: 批量导出 (FCStd → STEP)
 # 代码见 examples/04_batch_export.py
 # 预期: 生成有效 ISO-10303-21 STEP 文件
-
-# 示例 5: TechDraw 工程图 (三视图 + PDF 导出)
-# 代码见 examples/05_drawing.py
-# 预期: 3 个视图, PDF ~4200 bytes
 ```
 
-3. 或直接在 FreeCAD 宏编辑器中运行 `scripts/fc_*.py`
 
 ### 签名
 
@@ -155,7 +135,7 @@ mcp_freecad_execute_python
 内容由 AI (deepseek v4 pro) 修改
 使用 FreeCAD MCP 测试成功
 操作系统: Ubuntu 24.04 / FreeCAD 1.1.0 AppImage
-MCP Addon: blwfish/freecad-mcp AICopilot
+MCP Addon: neka-nat/freecad-mcp FreeCADMCP
 测试日期: 2026-05-04
 ——————————————————————————————————————
 ```

@@ -1,71 +1,8 @@
 # 高级功能参考
 
-## FEM（有限元分析）
-
-FreeCAD 内置 FEM Workbench，使用 CalculiX 求解器。
-
-```python
-import Fem
-
-# 创建分析容器
-analysis = Fem.makeAnalysis(doc, "Analysis")
-
-# 添加材料
-mat = doc.addObject("App::MaterialObjectPython", "Material")
-mat.Material = {"CardName": "CalculiX-Steel"}
-analysis.addObject(mat)
-
-# 添加固定约束
-fixed = doc.addObject("Fem::ConstraintFixed", "Fixed")
-fixed.References = [(doc.Body, "Face1")]
-analysis.addObject(fixed)
-
-# 添加力
-force = doc.addObject("Fem::ConstraintForce", "Force")
-force.References = [(doc.Body, "Face6")]
-force.Force = 1000.0  # N
-force.Direction = (doc.Body, ["Face6"])
-analysis.addObject(force)
-
-# 网格划分
-mesh = doc.addObject("Fem::FemMeshGmsh", "Mesh")
-mesh.Part = doc.Body
-mesh.CharacteristicLengthMax = 5.0
-analysis.addObject(mesh)
-
-# 运行求解
-import FemGui
-FemGui.getActiveAnalysis()
-```
-
-## SheetMetal（钣金）
-
-通过 Addon Manager 安装 `SheetMetal` Workbench。
-
-### 基本用法
-
-```python
-# 1. 创建基体壁 (Base Wall)
-# 先创建一个 PartDesign Pad 作为基体
-
-# 2. 添加折弯
-import SheetMetalTools
-bend = SheetMetalTools.makeBend(doc, base_face, bend_line, angle=90, radius=2)
-```
-
-### SheetMetal 特征
-
-| 特征 | 说明 |
-|------|------|
-| Base Wall | 基体壁 |
-| Bend | 折弯 |
-| Extend | 延伸 |
-| Fold | 折叠 |
-| Unfold | 展开 |
-
 ## Spreadsheet 参数驱动
 
-用户偏好参数化建模的核心工具：
+尽可能使用参数化建模的核心工具：
 
 ```python
 # 创建参数表

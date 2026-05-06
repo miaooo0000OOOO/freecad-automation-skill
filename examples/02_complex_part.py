@@ -1,7 +1,6 @@
 """
 示例 2: 创建复杂零件 — 带孔的底板
 使用 PartDesign 参数化特征序列。
-在 FreeCAD 宏编辑器中运行。
 """
 
 import FreeCAD

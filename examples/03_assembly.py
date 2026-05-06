@@ -1,7 +1,6 @@
 """
 示例 3: 简单装配体
 将两个零件放入同一文档并定位。
-在 FreeCAD 宏编辑器中运行。
 
 注意: 具体装配约束 API 取决于使用的 Assembly Workbench。
 本例使用 Part WB 的 Placement 手动定位。
